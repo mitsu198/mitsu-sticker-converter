@@ -3,7 +3,7 @@ import tempfile
 import subprocess
 from pathlib import Path
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import Response
 from rlottie_python import LottieAnimation
 
 app = FastAPI(title="MITSU Sticker Converter", version="1.0.0")
@@ -47,7 +47,7 @@ async def convert_tgs(file: UploadFile = File(...), x_converter_key: str | None 
             raise
         except Exception as exc:
             raise HTTPException(status_code=422, detail=f"TGS render failed: {type(exc).__name__}") from exc
-        return FileResponse(out, media_type="image/gif", filename="sticker.gif")
+        return Response(content=out.read_bytes(), media_type="image/gif", headers={"Content-Disposition": "attachment; filename=sticker.gif"})
 
 @app.post("/convert/webm")
 async def convert_webm(file: UploadFile = File(...), x_converter_key: str | None = Header(default=None)):
@@ -67,4 +67,4 @@ async def convert_webm(file: UploadFile = File(...), x_converter_key: str | None
             raise HTTPException(status_code=408, detail="Video conversion timed out") from exc
         if result.returncode != 0 or not out.exists() or out.stat().st_size == 0:
             raise HTTPException(status_code=422, detail="WEBM to MP4 conversion failed")
-        return FileResponse(out, media_type="video/mp4", filename="sticker.mp4")
+        return Response(content=out.read_bytes(), media_type="video/mp4", headers={"Content-Disposition": "attachment; filename=sticker.mp4"})
